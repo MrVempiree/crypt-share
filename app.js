@@ -1,6 +1,7 @@
 import {
   decryptNote,
   encryptNote,
+  isExpired,
   packFragment,
   parseExport,
   serializeExport,
@@ -163,7 +164,7 @@ openForm.addEventListener("submit", async (event) => {
 
   try {
     const decrypted = await decryptNote(currentPayload, passphrase);
-    if (decrypted.expiresAt && new Date(decrypted.expiresAt).getTime() <= Date.now()) {
+    if (isExpired(decrypted)) {
       setStatus(openStatus, "This note has expired according to its client-side expiry metadata.");
       return;
     }

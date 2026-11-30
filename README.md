@@ -36,7 +36,7 @@ Encrypted-file export contains the same encrypted payload in JSON form. It can b
 
 - Use a long, unique passphrase and share it through a separate trusted channel.
 - AES-GCM detects modified ciphertext, but it cannot protect a note if the recipient device or browser is compromised.
-- Expiry and burn-after-reading are stored inside the encrypted metadata and enforced by this client. They cannot erase copied links, screenshots, downloaded exports, or text saved by a reader.
+- Expiry and burn-after-reading are stored inside the encrypted metadata and enforced by this client. They cannot erase copied links, screenshots, downloaded exports, or text saved by a reader. Expiry is checked with `isExpired()` in `crypto.js` after decryption — decryption itself still succeeds for an expired note, because the ciphertext is intact.
 - Burn-after-reading removes the fragment from the current browser after a successful open. Other copies of the link may still exist.
 - Very long notes can produce links that are awkward to share or exceed practical URL limits in some apps. Use encrypted-file export for larger notes.
 - There is no password recovery. A lost passphrase means the note cannot be decrypted.
@@ -58,11 +58,13 @@ http://localhost:8000
 
 ## Tests
 
-The crypto core is tested with Node's built-in test runner:
+The crypto core is tested with Node's built-in test runner (19 tests):
 
 ```bash
 node --test tests/
 ```
+
+The suite covers the AES-GCM round-trip, wrong-passphrase and tampered-ciphertext rejection, expiry handling (including that decryption still returns an expired note and the caller must refuse it — see `isExpired`), burn-after-reading metadata, strict payload validation (version, KDF, iteration bounds, salt/IV/ciphertext lengths, malformed base64url), AAD binding (tampering with the salt, IV, or iteration count breaks decryption), URL-fragment packing, and encrypted-file export/import.
 
 ## Project structure
 
@@ -71,11 +73,13 @@ node --test tests/
 ├── app.js
 ├── crypto.js
 ├── index.html
+├── package.json
 ├── style.css
 ├── assets/
 │   └── banner.svg
 └── tests/
-    └── crypto.test.mjs
+    ├── crypto.test.mjs
+    └── package.json
 ```
 
 ## License

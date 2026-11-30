@@ -1,0 +1,1 @@
+{"author":"Lavish Gangwar","description":"Client-side encrypted note sharing (AES-GCM links, expiry, burn-after-reading).","license":"MIT","name":"crypt-share","private":true,"scripts":{"test":"node --test tests/"},"type":"module","version":"1.0.0"}

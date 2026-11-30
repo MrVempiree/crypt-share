@@ -226,6 +226,22 @@ export async function decryptNote(payload, passphrase) {
   };
 }
 
+/**
+ * Whether a decrypted note's expiry metadata has passed.
+ * Expiry is client-side metadata only: decryptNote still returns an expired
+ * note (the ciphertext is intact), and callers must refuse to display it.
+ * `now` is injectable so the check is unit-testable.
+ */
+export function isExpired(decrypted, now = new Date()) {
+  assert(decrypted !== null && typeof decrypted === "object", "Decrypted note is required.");
+  if (decrypted.expiresAt === null || decrypted.expiresAt === undefined) return false;
+  const expires = new Date(decrypted.expiresAt);
+  assert(!Number.isNaN(expires.getTime()), "Expiry must be a valid date.");
+  const at = now instanceof Date ? now : new Date(now);
+  assert(!Number.isNaN(at.getTime()), "Reference time must be a valid date.");
+  return expires.getTime() <= at.getTime();
+}
+
 export function encodePayload(payload) {
   const validPayload = validatePayload(payload);
   const encoded = bytesToBase64Url(encoder.encode(JSON.stringify(validPayload)));
