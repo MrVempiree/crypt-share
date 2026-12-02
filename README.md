@@ -64,7 +64,7 @@ The crypto core is tested with Node's built-in test runner (19 tests):
 node --test tests/
 ```
 
-The suite covers the AES-GCM round-trip, wrong-passphrase and tampered-ciphertext rejection, expiry handling (including that decryption still returns an expired note and the caller must refuse it — see `isExpired`), burn-after-reading metadata, strict payload validation (version, KDF, iteration bounds, salt/IV/ciphertext lengths, malformed base64url), AAD binding (tampering with the salt, IV, or iteration count breaks decryption), URL-fragment packing, and encrypted-file export/import.
+The suite covers the AES-GCM round-trip, wrong-passphrase and tampered-ciphertext rejection, expiry handling (including that decryption still returns an expired note and the caller must refuse it — see `isExpired`), burn-after-reading metadata, strict payload validation (version, KDF, iteration bounds, salt/IV/ciphertext lengths, malformed base64url), AAD binding (tampering with the salt, IV, or iteration count breaks decryption), URL-fragment packing (including that a malformed `%` in a share link throws a typed `InvalidShareLinkError`, never a raw `URIError`), and encrypted-file export/import.
 
 ## Project structure
 

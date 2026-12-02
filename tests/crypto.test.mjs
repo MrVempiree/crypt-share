@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  InvalidShareLinkError,
   base64UrlToBytes,
   bytesToBase64Url,
   decryptNote,
@@ -215,6 +216,32 @@ test("decodePayload and parseExport reject garbage, wrong versions, and bad JSON
   assert.throws(() => parseExport(wrongVersion), /Unsupported crypt-share export version/u);
   assert.throws(() => unpackFragment("#s="), /Encoded payload is required|Invalid crypt-share payload/u);
   assert.throws(() => unpackFragment("https://example.invalid/no-fragment"), /Invalid crypt-share payload|Encoded payload/u);
+});
+
+test("unpackFragment throws a typed InvalidShareLinkError, never a raw URIError", () => {
+  // Malformed percent-encoding used to escape as a bare URIError from
+  // decodeURIComponent, which callers could not distinguish from anything.
+  for (const bad of ["#s=%E0%A4%A", "#s=%zz", "#s=abc%2", "https://example.invalid/x#s=%E0%A4%A"]) {
+    assert.throws(
+      () => unpackFragment(bad),
+      (err) => {
+        assert.ok(err instanceof InvalidShareLinkError, `expected InvalidShareLinkError, got ${err.constructor.name}`);
+        assert.equal(err.name, "InvalidShareLinkError");
+        assert.match(err.message, /malformed percent-encoding/u);
+        assert.ok(!(err instanceof URIError), "must not be a URIError");
+        return true;
+      },
+    );
+  }
+  // Garbage payloads are typed too, with the underlying reason preserved.
+  assert.throws(
+    () => unpackFragment("#s=!!!not-a-payload!!!"),
+    (err) => {
+      assert.ok(err instanceof InvalidShareLinkError);
+      assert.match(err.message, /Invalid crypt-share payload/u);
+      return true;
+    },
+  );
 });
 
 /* --- AAD binding --- */

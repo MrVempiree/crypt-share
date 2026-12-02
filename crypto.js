@@ -249,6 +249,21 @@ export function encodePayload(payload) {
   return encoded;
 }
 
+/**
+ * Thrown by unpackFragment when a share link or fragment cannot be used:
+ * malformed percent-encoding, or a payload that does not decode or
+ * validate. Callers can tell a bad link apart from a crypto failure —
+ * a wrong passphrase throws a plain Error from decryptNote instead.
+ * (Previously a malformed "%" in the fragment escaped as a raw URIError
+ * from decodeURIComponent, with no type for callers to catch.)
+ */
+export class InvalidShareLinkError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "InvalidShareLinkError";
+  }
+}
+
 export function decodePayload(encoded) {
   assert(typeof encoded === "string" && encoded.length > 0, "Encoded payload is required.");
   assert(encoded.length <= MAX_ENCODED_PAYLOAD_CHARS, "Encoded payload is too large.");
@@ -278,8 +293,26 @@ export function unpackFragment(input) {
   }
 
   const match = fragment.match(/(?:^#|[#&])s=([^&#\s]+)/u);
-  const encoded = match ? decodeURIComponent(match[1]) : fragment.replace(/^#/u, "");
-  return decodePayload(encoded);
+  let encoded;
+  if (match) {
+    try {
+      encoded = decodeURIComponent(match[1]);
+    } catch {
+      throw new InvalidShareLinkError(
+        "Invalid share link fragment: malformed percent-encoding.",
+      );
+    }
+  } else {
+    encoded = fragment.replace(/^#/u, "");
+  }
+  try {
+    return decodePayload(encoded);
+  } catch (err) {
+    if (err instanceof InvalidShareLinkError) throw err;
+    throw new InvalidShareLinkError(
+      `Invalid share link fragment: ${err instanceof Error ? err.message : "unreadable payload."}`,
+    );
+  }
 }
 
 export function serializeExport(payload) {
